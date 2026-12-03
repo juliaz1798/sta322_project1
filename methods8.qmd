@@ -1,0 +1,374 @@
+---
+title: Methods 8
+subtitle: Christina Zhang
+---
+
+**Question 1**
+
+**Part A**
+
+$\beta_0 = \bar{Y}(0,0) = 1$
+
+$\bar{Y}(1, 0) = \beta_0 + \beta_1 = 5$
+
+$\beta_1 = 4$
+
+$\bar{Y}(0, 1) = \beta_0 + \beta_2 = 4$
+
+$\beta_2 = 3$
+
+$\bar{Y}(1,1) = \beta_0 + \beta_1 + \beta_2 + \beta_3 = 7$
+
+$\beta_3 = -1$
+
+**Part B**
+
+Because A and B are binary factors, there are a total of 2\*2 = 4 possible treatment groups. Since we would like to have n = 200 units in the study, we will randomly assign the 200 people equally across the 4 groups, which will result in 50 individuals per group. This group of combinations below will allow for us to estimate both the main effects and the interaction between A and B.
+
+| Group        | A   | B   | Number of units assigned |
+|:-------------|:----|:----|-------------------------:|
+| Control      | 0   | 0   |                       50 |
+| A only       | 1   | 0   |                       50 |
+| B only       | 0   | 1   |                       50 |
+| Both A and B | 1   | 1   |                       50 |
+
+**Part C**
+
+We would need to choose a full factorial design with $2^3 = 8$ treatment combinations. With 200 units, this means that each treatment group would have 200/8 = 25 people. This is preferable because I suspect that factor C depends on both A and B, so in order to tease this out from the interaction effects, I would need to observe the interactions between A \* C, B \* C, and A \* B \* C.
+
+A fractional factorial replicate of $2^{3-1}$ would only have 4 treatment combinations. This aliases important effects: for example, the main effect of C can be confounded with the interaction effect of A and B; the interaction effect between B and C can be confounded with the main effect of A. Thus, a fractional factorial should not be used and a full factorial should be adopted instead.
+
+**Part D**
+
+This would not be able to estimate the treatment effect of C.
+
+| Group | A   | B   | C   |
+|:------|:----|:----|:----|
+| 1     | 1   | 0   | 0   |
+| 2     | 0   | 1   | 0   |
+| 3     | 0   | 0   | 1   |
+| 4     | 1   | 1   | 1   |
+
+The main issue here is that for C = 1 and C = 0 have different combinations of factors A and B. When C = 0, the (A, B) combinations are (1, 0) and (0, 1), whereas when C = 1, the (A, B) combinations are (0, 0) and (1, 1). Thus, even if factor C has no effect whatsoever, the groups could have different outcomes purely because of interaction between A and B.
+
+**Part E**
+
+For the design to estimate the effect of C accurately, the average outcome of A and B for when C = 1 and when C = 0 respectively need to be equal.
+
+$\frac{\bar{Y}_{00} + \bar{Y}_{11}}{2}$ = $\frac{\bar{Y}_{10} + \bar{Y}_{01}}{2}$
+
+$\frac{1 + \bar{Y}_{11}}{2}$ = $\frac{5 + 4}{2}$
+
+$1 + \bar{Y}_{11} = 9$
+
+$\bar{Y}_{11} = 8$
+
+**Question** **2**
+
+```{r}
+#|label: fourfactoranalysis
+
+trt0 = 10
+
+trta = 2
+trtb = -1
+trtc = 4
+trtd = 3
+
+trtab = 4
+trtac = -1
+trtad = 2
+trtbc = 6
+trtbd = -3
+trtcd = 2
+
+trtabc = 0
+trtabd = 0
+trtacd = 0
+trtbcd = 0
+trtabcd = 0
+
+#let's write down all 16 treatments as combinations of 1s and 0s
+#the first column is for treatment a, the second for treatment b, the third for treatment c, and the fourth for treatment d
+#we use a 1 when the treatment is active and a 0 when it is not
+
+x0 = c(0, 0, 0, 0)
+xa = c(1, 0, 0, 0)
+xb = c(0, 1, 0, 0)
+xc = c(0, 0, 1, 0)
+xd = c(0, 0, 0, 1)
+xab = c(1, 1, 0, 0)
+xac = c(1, 0, 1, 0)
+xad = c(1, 0, 0, 1)
+xbc = c(0, 1, 1, 0)
+xbd = c(0, 1, 0, 1)
+xcd = c(0, 0, 1, 1)
+xabc = c(1, 1, 1, 0)
+xabd = c(1, 1, 0, 1)
+xacd = c(1, 0, 1, 1)
+xbcd = c(0, 1, 1, 1)
+xabcd = c(1, 1, 1, 1)
+
+## let's make some datasets with 4 observations per treatment assignment
+
+n = 4
+sigma = 0.2
+y0 = rnorm(n, trt0, sigma)
+ya = rnorm(n, trt0 + trta, sigma)
+yb = rnorm(n, trt0 + trtb, sigma)
+yc = rnorm(n, trt0 + trtc, sigma)
+yd = rnorm(n, trt0 + trtd, sigma)
+yab = rnorm(n, trt0 + trta + trtb + trtab, sigma)
+yac = rnorm(n, trt0 + trta + trtc + trtac, sigma)
+yad = rnorm(n, trt0 + trta + trtd + trtad, sigma)
+ybc = rnorm(n, trt0 + trtb + trtc + trtbc, sigma)
+ybd = rnorm(n, trt0 + trtb + trtd + trtbd, sigma)
+ycd = rnorm(n, trt0 + trtc + trtd + trtcd, sigma)
+yabc = rnorm(n, trt0 + trta + trtb + trtc + trtab + trtbc + trtac + trtabc, sigma)
+yabd = rnorm(n, trt0 + trta + trtb + trtd + trtab + trtad + trtbd + trtabd, sigma)
+yacd = rnorm(n, trt0 + trta + trtc + trtd + trtac + trtad + trtcd + trtacd, sigma)
+ybcd = rnorm(n, trt0 + trtb + trtc + trtd + trtbc + trtbd + trtcd + trtbcd, sigma)
+yabcd = rnorm(n, trt0 + trta + trtb + trtc + trtd + trtab + trtac + trtad + trtbc + trtbd + trtcd + trtabc + trtabd + trtacd + trtbcd + trtabcd, sigma)
+
+#make a matrix with 4 rows per treatment group in order of treatment group
+thedata = rbind(x0, x0, x0, x0)
+thedata = rbind(thedata, xa, xa, xa, xa)
+thedata = rbind(thedata, xb, xb, xb, xb)
+thedata = rbind(thedata, xc, xc, xc, xc)
+thedata = rbind(thedata, xd, xd, xd, xd)
+thedata = rbind(thedata, xab, xab, xab, xab)
+thedata = rbind(thedata, xac, xac, xac, xac)
+thedata = rbind(thedata, xad, xad, xad, xad)
+thedata = rbind(thedata, xbc, xbc, xbc, xbc)
+thedata = rbind(thedata, xbd, xbd, xbd, xbd)
+thedata = rbind(thedata, xcd, xcd, xcd, xcd)
+thedata = rbind(thedata, xabc, xabc, xabc, xabc)
+thedata = rbind(thedata, xabd, xabd, xabd, xabd)
+thedata = rbind(thedata, xacd, xacd, xacd, xacd)
+thedata = rbind(thedata, xbcd, xbcd, xbcd, xbcd)
+thedata = rbind(thedata, xabcd, xabcd, xabcd, xabcd)
+
+#now add the y column, which is in the same order as thedata
+y = c(y0, ya, yb, yc, yd, yab, yac, yad, ybc, ybd, ycd, yabc, yabd, yacd, ybcd, yabcd) 
+thedata = cbind(thedata, y)
+thedata = data.frame(thedata)
+names(thedata)[1:4] = c("a", "b", "c", "d")
+
+
+#let's analyze the full factorial data with all the interactions
+
+regfull = lm(y~a*b*c*d, data = thedata)
+summary(regfull)
+
+#notice that we do a pretty good job estimating all the effects.
+#but it is hard to interpret them all, especially the higher order interactions. 
+#a useful model fitting strategy involves two steps.
+
+##first, fit the model with all the factors and all the interactions. report the results from this model.
+#if it is interpretable, then go ahead and interpret it. If you care about the high order interactions, interpret them.
+#you can estimate the mean with a 95% CI for each treatment condition by changing the baseline.
+
+
+##If you prefer a more parsimonious model, try a model with all two-way interactions and set the rest to zero.  why?
+#3 way interactions, and definitely 4 way interactions, generally are hard to interpret
+#As a result, we often assume that they are negligible.  This assumption needs to be checked!
+#For example, you can look at the nested F test to see if the model with all 2-way interactions has
+#noticeably worse fit than the model with all interactions.  If so, you might want to interpret the model with higher order interactions.
+#you also can compare the R^2 to see if adding the interactions helped much.
+
+
+regnoint = lm(y ~ a*b + a*c + a*d + b*c + b*d + c*d,
+              data = thedata)
+summary(regnoint)
+#nested F test
+anova(regnoint, regfull)
+
+#what about main effects only model?
+regmain = lm(y~a + b +c + d, data = thedata)
+summary(regmain)
+
+#nested F test
+anova(regmain, regfull)
+
+#### this part is for making a fractional factorial design
+# for a half replicate of a 2^4 factorial experiment, use the following assignments
+
+#x0 = c(0, 0, 0, 0)
+#xab = c(1, 1, 0, 0)
+#xac = c(1, 0, 1, 0)
+#xad = c(1, 0, 0, 1)
+#xbc = c(0, 1, 1, 0)
+#xbd = c(0, 1, 0, 1)
+#xcd = c(0, 0, 1, 1)
+#xabcd = c(1, 1, 1, 1)
+
+#you should grab the rows with these assignments from the full factorial dataset that you made. 
+#these are rows 1 - 4 and 21 - 44 and 61 - 64
+
+```
+
+**Part A**
+
+```{r}
+regnoint = lm(y~a*b + a*c + a*d + b*c + b*d + c*d, data = thedata)
+summary(regnoint)
+```
+
+In the regression table above, we can see that all of the the main effects and interaction results are reasonably close to the true population values we defined in the code chunk prior.
+
+**Part B**
+
+The estimated interaction effect between B and C describes whether treatment B changes when treatment C is also active. The interaction B \* C = 6, which means that the effect of B is 6 units larger when C = 1 than when C = 0. We know that when C = 0, B's effect is -1 (the main effect of B), so when C = 1, B's effect is -1 + 6 = 5. In other words, B alone as a treatment slightly lowers the outcome, but combining B with C significantly raises the outcome.
+
+**Part C**
+
+```{r}
+#| label: three-way
+
+regthree = lm(y~(a + b + c + d)^3, data = thedata)
+summary(regthree)
+
+#nested F test: do the four three-way interactions improve model fit?
+anova(regnoint, regthree)
+
+```
+
+This model includes all main effects, all six two-way interactions, and all four three-way interactions: \\(ABC\\), \\(ABD\\), \\(ACD\\), and \\(BCD\\). The true population value of each three-way interaction is 0. Therefore, their estimates are somewhat near zero, and the nested F-test comparing regnoint to regthree has a large p-value. (A large p-value means there is no evidence that adding the three-way interactions improves the model’s fit.)
+
+Above is the four way interaction model. For ease of interpretability, we got rid of the 3 and 4 way interactions (denote why) and here is the 2-way interaction model.
+
+Estimate the means of each group and interpret that.
+
+```{r}
+thedatafrac = thedata[c(1:4, 21:44, 61:64),]
+
+regnointfrac = lm(y~a*b + a*c + a*d, data = thedatafrac)
+
+summary(regnointfrac)
+
+```
+
+5.8 of ab be true, then cd needs to be truly 0. but at the beginning, the reality of cd is not 0 but rather it is 2. but at the beginning, ab was set as 4, so this 5.8\~\~6 equals 4+2. that is what this model is estimating bc we have gotten rid of the other stuff
+
+\^Question 2 - regarding four-way fractional factorials
+
+**Question 3**
+
+**Part A**
+
+```{r}
+#|label: fractionalfactorial_select
+
+thedatafrac <- thedata[c(1:4, 21:44, 61:64),]
+
+thedatafrac
+```
+
+Part B
+
+```{r}
+#|label: fractionalfactorial_fitall
+
+regfracnoint <- lm(y~a*b + a*c + a*d + b*c + b*d + c*d, data = thedatafrac)
+
+summary(regfracnoint)
+```
+
+Part C
+
+```{r}
+#|label: fractionalfactorial_fittwo
+
+regfracnoint_c <- lm(y~a*b + c*d, data = thedatafrac)
+
+summary(regfracnoint_c)
+```
+
+Part D
+
+```{r}
+#|label: fractionalfactorial_fitthree
+
+regfracnoint_d <- lm(y~a*b + a*c + a*d, data = thedatafrac)
+
+summary(regfracnoint_d)
+```
+
+**Question 4**
+
+**Part A**
+
+```{r}
+#|label: question4-simulate
+
+trtbc4 = 0
+trtbd4 = 0
+trtcd4 = 0
+
+# Simulate new outcomes for the Question 4 population
+y0_4 = rnorm(n, trt0, sigma)
+ya_4 = rnorm(n, trt0 + trta, sigma)
+yb_4 = rnorm(n, trt0 + trtb, sigma)
+yc_4 = rnorm(n, trt0 + trtc, sigma)
+yd_4 = rnorm(n, trt0 + trtd, sigma)
+
+yab_4 = rnorm(n, trt0 + trta + trtb + trtab, sigma)
+yac_4 = rnorm(n, trt0 + trta + trtc + trtac, sigma)
+yad_4 = rnorm(n, trt0 + trta + trtd + trtad, sigma)
+
+ybc_4 = rnorm(n, trt0 + trtb + trtc + trtbc4, sigma)
+ybd_4 = rnorm(n, trt0 + trtb + trtd + trtbd4, sigma)
+ycd_4 = rnorm(n, trt0 + trtc + trtd + trtcd4, sigma)
+
+yabc_4 = rnorm(n, trt0 + trta + trtb + trtc +
+                 trtab + trtac + trtbc4 + trtabc, sigma)
+
+yabd_4 = rnorm(n, trt0 + trta + trtb + trtd +
+                 trtab + trtad + trtbd4 + trtabd, sigma)
+
+yacd_4 = rnorm(n, trt0 + trta + trtc + trtd +
+                 trtac + trtad + trtcd4 + trtacd, sigma)
+
+ybcd_4 = rnorm(n, trt0 + trtb + trtc + trtd +
+                 trtbc4 + trtbd4 + trtcd4 + trtbcd, sigma)
+
+yabcd_4 = rnorm(n, trt0 + trta + trtb + trtc + trtd +
+                  trtab + trtac + trtad + trtbc4 + trtbd4 + trtcd4 +
+                  trtabc + trtabd + trtacd + trtbcd + trtabcd, sigma)
+
+y4 = c(y0_4, ya_4, yb_4, yc_4, yd_4,
+       yab_4, yac_4, yad_4, ybc_4, ybd_4, ycd_4,
+       yabc_4, yabd_4, yacd_4, ybcd_4, yabcd_4)
+
+thedata4 = thedata[, 1:4]
+thedata4$y = y4
+```
+
+```{r}
+
+thedatafrac4 = thedata4[c(1:4, 21:44, 61:64), ]
+
+thedatafrac4
+```
+
+Part B
+
+```{r}
+
+regfrac_all2 = lm(y ~ (a + b + c + d)^2, data = thedatafrac4)
+
+summary(regfrac_all2)
+```
+
+Similar to that of question 3, R is only able to estimate 3 of the 2-way interactions because the paired interactions are still aliased (AB with CD, AC with BD, and AD with BC). The design itself has not changed, so we are still unable to distinguish between all 6 interactions.
+
+**Part C**
+
+```{r}
+regfrac_three4 = lm(y ~ a*b + a*c + a*d,
+                     data = thedatafrac4)
+
+summary(regfrac_three4)
+```
+
+Although the fractional factorial design still aliases pairs of two-way interactions, the estimates are now meaningful because the aliased interactions BC, BD, and CD were set to zero. Therefore, the estimated coefficients for AB, AC, and AD should be reasonably close to their true values of 4, -1, and 2, respectively.
