@@ -229,3 +229,139 @@ Since the model also contains a large rotor length by paper clip interaction (AD
 Yes, there is evidence that the effect of rotor length differs by leg width (AC coefficient = 0.259 seconds, 95% CI \[0.094, 0.423\], p = 0.003). Averaged over leg length and paper clip presence, the long rotor shortened flights on narrow legs and lengthened them on wide legs. However, it is important to note that this conclusion assumes that the aliased interaction between leg length and paper clip presence is negligible, which our design cannot verify.
 
 # Question 3: What would you recommend as the ideal combination to make the helicopter fly long?
+
+```{r}
+#|echo: false
+
+sort(tapply(helicopter$time, helicopter$condition, mean), decreasing = TRUE)
+
+boxplot(helicopter$time ~ reorder(helicopter$condition, -helicopter$time),
+        ylab = "Flight time (seconds)", xlab = "Treatment")
+```
+
+The two best treatments are (1), with every factor at its low level (2.210 seconds), and ac, with a long rotor and a wide leg (2.162 seconds). The next best treatment, ad, is about 0.24 seconds lower than ac, and ab and bd are far below everything else.
+
+The best treatment among the eight we flew is not necessarily the best of all 16 combinations, so next we use the regression model to look at the combinations we did not fly.
+
+Our half replicate lets us estimate the main effects and three pairs of aliased two-way interactions. We include the a:b, a:c, and a:d interactions, and assume that their aliased partners (c:d, b:d, and b:c) are negligible.
+
+```{r}
+#| echo: false
+
+regfrac = lm(time ~ a + b + c + d + a:b + a:c + a:d, data = helicopter)
+```
+
+Next we build a data frame with all 16 combinations, label each one, and mark whether we flew it. The half replicate only contains the combinations with an even number of letters. For each combination we get the predicted mean flight time and a 95% confidence interval for that mean.
+
+```{r}
+#| echo: false
+
+allcombos = expand.grid(a = 0:1, b = 0:1, c = 0:1, d = 0:1)
+
+allcombos$tested = (allcombos$a + allcombos$b + allcombos$c + allcombos$d) %% 2 == 0
+
+allcombos$treatment = apply(allcombos[, c("a", "b", "c", "d")], 1, function(r) {
+  s = paste(c("a", "b", "c", "d")[r == 1], collapse = "")
+  ifelse(s == "", "(1)", s)
+})
+
+pred = predict(regfrac, newdata = allcombos, interval = "confidence")
+
+results = cbind(allcombos, pred)
+
+results = results[order(-results$fit), ]
+
+print(results[, c("treatment", "tested", "fit", "lwr", "upr")], digits = 3, row.names = FALSE)
+```
+
+For the treatments we flew, the predicted means equal the raw treatment averages above. The model has 8 coefficients and we flew 8 treatments, so each treatment gets its own mean.
+
+Four combinations are at the top: c, acd, (1), and ac, with predicted mean flight times between 2.16 and 2.24 seconds. Their confidence intervals overlap almost completely, so our data cannot separate them. Everything else is at least 0.24 seconds lower than ac.
+
+```{r}
+#|echo: false
+
+plotdata = results[order(results$fit), ]
+
+plot(plotdata$fit, 1:16, xlim = range(plotdata[, c("lwr", "upr")]), yaxt = "n", ylab = "",
+     xlab = "Predicted mean flight time (seconds), 95% CI", pch = ifelse(plotdata$tested, 19, 1))
+
+segments(plotdata$lwr, 1:16, plotdata$upr, 1:16)
+
+axis(2, at = 1:16, labels = plotdata$treatment, las = 1)
+
+legend("bottomright", pch = c(19, 1), legend = c("flown in the experiment", "not flown (model prediction)"))
+```
+
+The top group is clearly separated from the other combinations. Two of the top four, c and acd, are combinations we did not fly, which raises the question of how far we can trust those predictions.
+
+Our model includes a:d but not b:c, and those two interactions are aliased. We can check the aliasing in both halves of the design by coding each factor as -1 and +1.
+
+```{r}
+#| echo: false
+
+A = 2 * allcombos$a - 1
+B = 2 * allcombos$b - 1
+C = 2 * allcombos$c - 1
+D = 2 * allcombos$d - 1
+
+# half we flew: the a:d and b:c columns are identical
+all((A * D == B * C)[allcombos$tested])
+
+# half we did not fly: the a:d and b:c columns have opposite signs
+all((A * D == -(B * C))[!allcombos$tested])
+```
+
+In the half we flew, the a:d and b:c columns are identical, so the 0.499 we estimated for a:d is really a:d plus b:c, and we have assumed that b:c is zero. In the half we did not fly, the columns have opposite signs. If the large estimate were actually due to b:c, the predictions for the unflown combinations that use a:d would move in the wrong direction. The same applies to a:b (aliased with c:d) and a:c (aliased with b:d).
+
+Which predictions depend on this assumption? The interaction terms in our model are all zero whenever a = 0, so the predictions for b, c, d, and bcd use only main effects. The prediction for c (a = b = d = 0) is just the intercept plus the main effect of c, which makes it the unflown prediction that depends the least on the aliasing assumption. The prediction for acd uses both a:c and a:d, so it leans on the assumption the most. Its predicted time of 2.211 seconds comes from the a:d estimate (0.499) cancelling out the negative effects of the long rotor and the paper clip, and we cannot check that with this design.
+
+We are therefore comfortable relying on c, (1), and ac, but we would not recommend acd without a confirmation run.
+
+We compare treatments using linear combinations of the coefficients, as in Question 2. The coefficients are ordered as intercept, a, b, c, d, a:b, a:c, a:d.
+
+```{r}
+#|echo: false
+
+rowfor = function(ra, rb, rc, rd) c(1, ra, rb, rc, rd, ra * rb, ra * rc, ra * rd)
+tcrit = qt(0.975, df.residual(regfrac))
+
+diffci = function(L) {
+  est = sum(L * coef(regfrac))
+  se = sqrt(t(L) %*% vcov(regfrac) %*% L)
+  c(est = est, lower = est - tcrit * se, upper = est + tcrit * se,
+    p = 2 * pt(-abs(est / se), df.residual(regfrac)))
+}
+```
+
+Here is treatment (1) minus every other treatment we flew.
+
+```{r}
+#|echo: false
+
+others = allcombos[allcombos$tested & allcombos$treatment != "(1)", ]
+
+compare = t(apply(others[, c("a", "b", "c", "d")], 1, function(r) {
+  diffci(rowfor(0, 0, 0, 0) - rowfor(r["a"], r["b"], r["c"], r["d"]))
+}))
+
+rownames(compare) = others$treatment
+
+round(compare, 3)
+```
+
+Treatment (1) is better than six of the other seven treatments we flew, by 0.29 to 0.82 seconds, and each of those intervals excludes zero. The exception is ac, which we cannot distinguish from (1): the difference is only 0.048 seconds and the 95% CI (-0.117, 0.212) includes zero. The long rotor with a wide leg is therefore just as good as the all-low treatment, but not better. This fits Question 2, where the long rotor hurt flight time with a narrow leg and was about neutral with a wide leg (when the leg is short and has no paper clip).
+
+To investigate whether leg width matters when all other factors are at a low level, the coefficient on c answers this directly, since a = b = d = 0 makes every interaction term zero.
+
+```{r}
+#|echo: false
+
+confint(regfrac)["c", ]
+```
+
+The estimated effect is 0.03 seconds, the interval includes zero, and the p-value from Question 1 is 0.599. The model's top spot for c (2.240 seconds) over (1) (2.210 seconds) is well within noise, so when the rotor is short it does not matter much whether the leg is narrow or wide.
+
+Thus, the ideal combination is a short rotor, a short leg, and no paper clip (a = 0, b = 0, d = 0), with either leg width. The predicted mean flight time is about 2.2 seconds: 2.21 seconds for a narrow leg, treatment (1), with 95% CI (2.09, 2.33), and 2.24 seconds for a wide leg, treatment c, with 95% CI (2.12, 2.36). Treatment (1) is one we flew, and it was significantly better than six of the other seven treatments. The only competitor was ac (2.16 seconds, 95% CI (2.05, 2.28)), which was not better than (1). A paper clip on the leg and a long leg both lower flight time (Question 1), so we recommend avoiding both.
+
+This recommendation assumes that the aliased interactions are negligible. The predictions for c and acd come from combinations we did not fly, so we would run a few confirmation flights of (1), c, and ac before settling on a final design. Our recommended settings are also at the low end of each factor we varied, so this experiment cannot tell us whether an even shorter rotor or shorter legs would fly longer still.
