@@ -1,0 +1,79 @@
+---
+title: "STA 322 Project 2"
+author: "Julia Zheng and Christina Zhang"
+format: pdf
+---
+
+```{r}
+#| echo: false
+#| message: false
+
+library(tidyverse)
+library(broom)
+library(knitr)
+
+helicopter <- read.csv("helicopter_completed.csv")
+
+```
+
+# Introduction
+
+Through this experiment, we aimed to answer three questions:
+
+1.  Which factors seem to be the most important for making helicopters that fly longer?
+
+2.  Is there any evidence that the effect of rotor length differs by leg width?
+
+3.  What would be the ideal combination of factors to maximize helicopter flight time?
+
+To answer these questions, we conducted a fractional factorial experiment examining four factors: rotor length, leg length, leg width, and the presence of a paper clip on the leg. Our outcome variable was flight time, measured from the moment the helicopter was released until it hit the floor.
+
+# Experimental Design
+
+To simplify our notation, we assigned letters to each treatment factor: rotor length (A), leg length (B), leg width (C), and presence of a paper clip on the leg (D).
+
+We used a half-replicate factorial design with eight treatment combinations, as opposed to a full factorial design with 16 combinations. The half-replicate included the following combinations: (1), ab, ac, ad, bc, bd, cd, and abcd, with the presence of each letter indicating the high level of that factor. For example, condition abcd represented a helicopter with a rotor length of 8.5 cm, a leg length of 12.0 cm, a leg width of 5.0 cm, and a paper clip on the leg.
+
+We chose this half-replicate to reduce the time and resources required for data collection while retaining the ability to address our research questions under certain assumptions. Assuming that three-way and four-way interactions are negligible, this design allows us to estimate the main effects of all four factors and three pairs of aliased two-way interactions. 
+
+The second research question asks us to estimate an interaction between rotor length and leg width (AC), which is aliased with the interaction between leg length and paper clip presence (BD). To meaningfully interpret the AC interaction, we assume that the effect of adding a paper clip does not differ substantially by leg length. Although we cannot verify this assumption using our experimental design, we accepted this limitation in exchange for greater efficiency in data collection.
+
+We chose to conduct four flights per treatment combination, resulting in a total of 32 flights across the eight experimental conditions. Given our time constraints, we determined that four replications per condition would be a reasonable balance between statistical precision and feasibility. We also used R to randomize the order of all 32 flights to minimize potential confounding due to changes in environmental conditions or experimenter behavior over the course of data collection.
+
+# Data Collection
+
+We constructed eight paper helicopters, one for each treatment combination, following the provided assembly instructions. We used the same type of paper for all helicopters and kept all dimensions other than those being experimentally manipulated constant.
+
+To ensure consistency across trials, we conducted all flights in the same indoor location during a single data collection session to minimize variation in environmental conditions. We released each helicopter from a height of approximately six feet and attempted to maintain a consistent release technique across all flights. Flight time was measured in seconds using a stopwatch, beginning when the helicopter was released and ending at first contact with the floor.
+
+For each flight, we recorded the treatment combination and the corresponding flight time. The resulting dataset consisted of 32 observations, with each of the four treatment factors coded as 0 or 1 to represent the low and high levels respectively.
+
+# Question 1: Which factors seem to be the most important for making helicopters that fly longer?
+
+```{r}
+#| echo: false
+#| message: false
+
+fit_half <- lm(time ~ a + b + c + d + a:b + a:c + a:d,
+               data = helicopter)
+
+tidy(fit_half, conf.int = TRUE) |>
+  kable(digits = 3)
+
+```
+
+```{r}
+#| echo: false
+#| fig-width: 8
+#| fig-height: 6
+
+par(mfrow = c(2, 2))
+plot(fit_half)
+par(mfrow = c(1, 1))
+```
+
+We examined the diagnostic plots to assess whether the assumptions of our regression model were reasonably satisfied. Due to the balanced nature of our experimental design and the inclusion of eight regression parameters, all observations had equal leverage (0.25). As a result, the residuals vs. leverage plot was omitted. The residuals vs. fitted values plot showed no substantial systematic pattern, with residuals generally centered around zero. The Q-Q plot indicated that the residuals were approximately normally distributed, with some minor deviations at the tails. The scale-location plot showed a slight increase in residual variability as fitted values increased, suggesting minor departures from the constant variance assumption. However, none of these deviations appeared substantial enough to warrant modifying the model. Thus, we proceeded with our original model.
+
+Based on our regression results, rotor length, leg length, and the presence of a paper clip appear to be important factors in determining helicopter flight time. All three main-effect coefficients were statistically significant, with 95% confidence intervals excluding zero. When all other factors were at their low levels, adding a paper clip had the largest estimated negative effect on flight time (−0.450, \[−0.566, −0.334\]), followed by increasing leg length (−0.372, \[−0.489, −0.256\]) and increasing rotor length (−0.336, \[−0.501, −0.172\]).
+
+Although the main-effect coefficient for leg width was not statistically significant, we found evidence of interactions between rotor length and leg width (AC: 0.259, \[0.094, 0.423\]) and between rotor length and the presence of a paper clip (AD: 0.499, \[0.334, 0.663\]), assuming their aliased interactions are negligible.
