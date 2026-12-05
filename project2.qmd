@@ -77,3 +77,155 @@ We examined the diagnostic plots to assess whether the assumptions of our regres
 Based on our regression results, rotor length, leg length, and the presence of a paper clip appear to be important factors in determining helicopter flight time. All three main-effect coefficients were statistically significant, with 95% confidence intervals excluding zero. When all other factors were at their low levels, adding a paper clip had the largest estimated negative effect on flight time (−0.450, \[−0.566, −0.334\]), followed by increasing leg length (−0.372, \[−0.489, −0.256\]) and increasing rotor length (−0.336, \[−0.501, −0.172\]).
 
 Although the main-effect coefficient for leg width was not statistically significant, we found evidence of interactions between rotor length and leg width (AC: 0.259, \[0.094, 0.423\]) and between rotor length and the presence of a paper clip (AD: 0.499, \[0.334, 0.663\]), assuming their aliased interactions are negligible.
+
+# Question 2: Is there any evidence that the effect of rotor length differs by leg width?
+
+To answer this question, we examined the rotor length by leg width interaction (AC) from the model in Question 1. We first looked at the raw flight times, then test the interaction, then describe what it looks like.
+
+```{r}
+#| echo: false
+#| message: false
+#| fig-width: 6
+#| fig-height: 4
+
+helicopter$condition <- as.factor(helicopter$condition)
+
+boxplot(helicopter$time ~ helicopter$condition,
+        ylab = "Flight time (seconds)", xlab = "Treatment")
+```
+
+```{r}
+#| echo: false
+
+sd_by_trt <- tapply(helicopter$time, helicopter$condition, sd)
+
+kable(data.frame(treatment = names(sd_by_trt), sd = as.numeric(sd_by_trt)),
+      digits = 3)
+```
+
+Flight times varied across the eight treatment combinations, with the (1) condition producing the longest flights and the bd and ab conditions the shortest. The within-treatment standard deviations ranged from about 0.06 seconds (ad) to 0.17 seconds (the (1) condition). The largest standard deviation is roughly three times the smallest, but with only four flights per treatment, this is not strong evidence against constant variance, which is consistent with the minor departure we noted in Question 1. We therefore proceeded with the linear regression from Question 1.
+
+```{r}
+#| echo: false
+
+tidy(fit_half, conf.int = TRUE) |>
+  filter(term == "a:c") |>
+  kable(digits = 3)
+```
+
+```{r}
+#| echo: false
+#| fig-width: 6
+#| fig-height: 4
+
+boxplot(fit_half$residuals ~ helicopter$condition,
+        ylab = "Residuals", 
+        xlab = "Treatment")
+
+abline(0, 0)
+```
+
+The residuals were centered near zero and similarly spread in every treatment, with no obvious outliers, so we proceeded with inference from the model. The coefficient on the AC interaction was 0.259 (SE = 0.080, t = 3.25, p = 0.003), with a 95% confidence interval of 0.094 to 0.423 seconds. Because the interval excludes zero, this is evidence that the effect of rotor length differs by leg width. Specifically, the effect of the long rotor is estimated to be about 0.26 seconds larger for helicopters with wide legs than for helicopters with narrow legs.
+
+```{r}
+#| echo: false
+
+regalias <- lm(time ~ a + b + c + d + a:b + a:c + a:d + b:d,
+               data = helicopter)
+
+A <- 2 * helicopter$a - 1
+B <- 2 * helicopter$b - 1
+C <- 2 * helicopter$c - 1
+D <- 2 * helicopter$d - 1
+
+cat("Coefficient on b:d when added to the model:", coef(regalias)["b:d"], "\n")
+cat("Are the A*C and B*D columns identical (-1/+1 coding)?", all(A * C == B * D), "\n")
+```
+
+As described in the experimental design, the half-replicate aliases the rotor length by leg width interaction with the leg length by paper clip interaction. When we tried to add the BD interaction to the model, R could not estimate it and returned NA, because the predictor columns for AC and BD carry exactly the same information. We confirmed this directly: with each factor coded as −1 and +1, the product of the A and C columns equals the product of the B and D columns in all 32 flights. This means the estimated 0.259 could reflect a rotor length by leg width interaction, a leg length by paper clip interaction, or some combination of the two. Our conclusion that rotor length and leg width interact thus relies on the assumption stated earlier: that the effect of the paper clip does not differ substantially by leg length.
+
+```{r}
+#| echo: false
+
+regnoac <- lm(time ~ a + b + c + d + a:b + a:d, data = helicopter)
+
+options(knitr.kable.NA = "")
+
+anova(regnoac, fit_half) |>
+  tidy() |>
+  mutate(model = c("Without a:c", "With a:c"), .before = 1) |>
+  select(model, df.residual, rss, df, sumsq, statistic, p.value) |>
+  kable(digits = 4)
+```
+
+As a second check, we compared the model with the AC interaction to the same model without it using a nested F test. Removing the interaction increased the residual sum of squares from 0.305 to 0.439, and the F test (F = 10.54 on 1 and 24 degrees of freedom, p = 0.003) indicates that the model without AC fits significantly worse. This agrees with the t test above, as expected when a single term is dropped. Because there are only eight treatment combinations and the model has eight coefficients, the model already fits a separate mean to every treatment group, so the 24 residual degrees of freedom reflect only flight-to-flight variation within treatments.
+
+```{r}
+#| echo: false
+
+helicopter |>
+  group_by(rotor_length = a, leg_width = c) |>
+  summarize(mean_time = mean(time), .groups = "drop") |>
+  kable(digits = 3)
+```
+
+```{r}
+#| echo: false
+#| fig-width: 8
+#| fig-height: 4
+
+interaction.plot(x.factor = helicopter$a, trace.factor = helicopter$c,
+                 response = helicopter$time,
+                 xlab = "Rotor length (0 = low, 1 = high)",
+                 ylab = "Mean flight time (seconds)",
+                 trace.label = "Leg width")
+```
+
+The interaction plot shows the pattern behind the coefficient. For helicopters with narrow legs, the long rotor was associated with shorter flights (1.80 seconds with the short rotor, 1.67 with the long rotor). For helicopters with wide legs, the long rotor was associated with longer flights (1.83 seconds with the short rotor, 1.96 with the long rotor). The two lines cross, so the direction of the rotor length effect depends on leg width. This also helps explain why the leg width coefficient in Question 1 was not significant: that coefficient (0.030) is the effect of a wide leg when the rotor is short, and with the short rotor wide legs made almost no difference (1.80 vs. 1.83 seconds). The benefit of wide legs shows up only with the long rotor.
+
+```{r}
+#| echo: false
+
+helicopter$narrow <- 1 - helicopter$c
+
+regfracwide <- lm(time ~ a + b + narrow + d + a:b + a:narrow + a:d,
+                  data = helicopter)
+
+bind_rows(
+  narrow_leg = tidy(fit_half, conf.int = TRUE) |> filter(term == "a"),
+  wide_leg = tidy(regfracwide, conf.int = TRUE) |> filter(term == "a"),
+  .id = "leg_width"
+) |>
+  select(leg_width, estimate, std.error, conf.low, conf.high) |>
+  kable(digits = 3)
+```
+
+To estimate the rotor length effect at each leg width, we changed the baseline for leg width. In the original model the baseline is the narrow leg, so the coefficient on rotor length (−0.336, \[−0.501, −0.172\]) is the effect of the long rotor on a narrow leg. Refitting with the wide leg as the baseline gives an effect of −0.078 (\[−0.242, 0.087\]) for a wide leg. Both estimates describe helicopters with leg length and the paper clip at their low levels. In that setting the long rotor clearly hurts flight time on narrow legs, while on wide legs the effect is close to zero and the interval includes zero. The difference between the two estimates is the AC coefficient of 0.259.
+
+```{r}
+#| echo: false
+
+tcrit <- qt(0.975, df.residual(fit_half))
+
+simple_effect <- function(L) {
+  est <- sum(L * coef(fit_half))
+  se <- sqrt(drop(t(L) %*% vcov(fit_half) %*% L))
+  tibble(estimate = est, std.error = se,
+         conf.low = est - tcrit * se, conf.high = est + tcrit * se)
+}
+
+# coefficient order: intercept, a, b, c, d, a:b, a:c, a:d
+Lnarrow <- c(0, 1, 0, 0, 0, 0.5, 0, 0.5)
+Lwide <- c(0, 1, 0, 0, 0, 0.5, 1, 0.5)
+
+bind_rows(narrow_leg = simple_effect(Lnarrow),
+          wide_leg = simple_effect(Lwide),
+          .id = "leg_width") |>
+  kable(digits = 3)
+```
+
+Since the model also contains a large rotor length by paper clip interaction (AD), the estimates above depend on the paper clip and leg length being at their low levels. Leg length and the paper clip are each at their high level in half of the flights at every rotor length and leg width, so we can also average the rotor length effect over them. Averaged this way, the long rotor changes flight time by −0.131 seconds for narrow legs (\[−0.248, −0.015\]) and by +0.127 seconds for wide legs (\[0.011, 0.244\]). The intervals for the two leg widths lie on opposite sides of zero.
+
+Yes, there is evidence that the effect of rotor length differs by leg width (AC coefficient = 0.259 seconds, 95% CI \[0.094, 0.423\], p = 0.003). Averaged over leg length and paper clip presence, the long rotor shortened flights on narrow legs and lengthened them on wide legs. However, it is important to note that this conclusion assumes that the aliased interaction between leg length and paper clip presence is negligible, which our design cannot verify.
+
+# Question 3: What would you recommend as the ideal combination to make the helicopter fly long?
