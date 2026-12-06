@@ -103,7 +103,7 @@ kable(data.frame(treatment = names(sd_by_trt), sd = as.numeric(sd_by_trt)),
       digits = 3)
 ```
 
-Flight times varied across the eight treatment combinations, with the (1) condition producing the longest flights and the bd and ab conditions the shortest. The within-treatment standard deviations ranged from about 0.06 seconds (ad) to 0.17 seconds (the (1) condition). The largest standard deviation is roughly three times the smallest, but with only four flights per treatment, this is not strong evidence against constant variance, which is consistent with the minor departure we noted in Question 1. We therefore proceeded with the linear regression from Question 1.
+Flight times varied across the eight treatment combinations, with the (1) condition producing the longest flights and the ab and bd conditions with the shortest flights. The within-treatment standard deviations ranged from about 0.057 seconds (ad) to 0.172 seconds ((1)). The largest standard deviation is roughly 3 times the smallest, but with only 4 flights per treatment, this is not strong evidence against constant variance, which is consistent with the minor departure we noted in Question 1; thus, we proceeded with the linear regression from Question 1.
 
 ```{r}
 #| echo: false
@@ -125,7 +125,7 @@ boxplot(fit_half$residuals ~ helicopter$condition,
 abline(0, 0)
 ```
 
-The residuals were centered near zero and similarly spread in every treatment, with no obvious outliers, so we proceeded with inference from the model. The coefficient on the AC interaction was 0.259 (SE = 0.080, t = 3.25, p = 0.003), with a 95% confidence interval of 0.094 to 0.423 seconds. Because the interval excludes zero, this is evidence that the effect of rotor length differs by leg width. Specifically, the effect of the long rotor is estimated to be about 0.26 seconds larger for helicopters with wide legs than for helicopters with narrow legs.
+All residuals were centered near zero and similarly spread with no obvious outliers, so we proceeded with inference from the model. The coefficient on the AC interaction was 0.259 with a significant p-value of 0.003 and a 95% confidence interval of 0.094 to 0.423 seconds. Because the interval excludes zero, we have evidence that the effect of rotor length differs by leg width. Specifically, the effect of the long rotor is estimated to be about 0.26 seconds larger for helicopters with wide legs than for helicopters with narrow legs.
 
 ```{r}
 #| echo: false
@@ -142,7 +142,7 @@ cat("Coefficient on b:d when added to the model:", coef(regalias)["b:d"], "\n")
 cat("Are the A*C and B*D columns identical (-1/+1 coding)?", all(A * C == B * D), "\n")
 ```
 
-As described in the experimental design, the half-replicate aliases the rotor length by leg width interaction with the leg length by paper clip interaction. When we tried to add the BD interaction to the model, R could not estimate it and returned NA, because the predictor columns for AC and BD carry exactly the same information. We confirmed this directly: with each factor coded as −1 and +1, the product of the A and C columns equals the product of the B and D columns in all 32 flights. This means the estimated 0.259 could reflect a rotor length by leg width interaction, a leg length by paper clip interaction, or some combination of the two. Our conclusion that rotor length and leg width interact thus relies on the assumption stated earlier: that the effect of the paper clip does not differ substantially by leg length.
+As described in the experimental design, the half-replicate aliases the rotor length by leg width interaction with the leg length by paper clip interaction. When we tried to add the BD interaction to the model, R could not estimate it (returned NA), because the predictor columns for AC and BD carry exactly the same information. We confirmed this directly: with each factor coded as −1 and +1, the product of the A and C columns equals the product of the B and D columns in all 32 flights. This means the estimated 0.259 could reflect a rotor length by leg width interaction, a leg length by paper clip interaction, or some combination of the two. Our conclusion that rotor length and leg width interact thus relies on the assumption stated earlier: that the effect of the paper clip does not differ substantially by leg length.
 
 ```{r}
 #| echo: false
@@ -158,7 +158,7 @@ anova(regnoac, fit_half) |>
   kable(digits = 4)
 ```
 
-As a second check, we compared the model with the AC interaction to the same model without it using a nested F test. Removing the interaction increased the residual sum of squares from 0.305 to 0.439, and the F test (F = 10.54 on 1 and 24 degrees of freedom, p = 0.003) indicates that the model without AC fits significantly worse. This agrees with the t test above, as expected when a single term is dropped. Because there are only eight treatment combinations and the model has eight coefficients, the model already fits a separate mean to every treatment group, so the 24 residual degrees of freedom reflect only flight-to-flight variation within treatments.
+As a second check, we compared the model with the AC interaction to the same model without it using a nested F test. Removing the interaction increased the residual sum of squares from 0.305 to 0.439, and the F test (F = 10.54 on 1, 24 degrees of freedom, p = 0.003) indicates that the model without AC fits significantly worse. This agrees with the t test above, as expected when a single term is dropped. Because there are only eight treatment combinations and the model has eight coefficients, the model already fits a separate mean to every treatment group, so the 24 residual degrees of freedom reflect only flight-to-flight variation within treatments.
 
 ```{r}
 #| echo: false
@@ -200,7 +200,7 @@ bind_rows(
   kable(digits = 3)
 ```
 
-To estimate the rotor length effect at each leg width, we changed the baseline for leg width. In the original model the baseline is the narrow leg, so the coefficient on rotor length (−0.336, \[−0.501, −0.172\]) is the effect of the long rotor on a narrow leg. Refitting with the wide leg as the baseline gives an effect of −0.078 (\[−0.242, 0.087\]) for a wide leg. Both estimates describe helicopters with leg length and the paper clip at their low levels. In that setting the long rotor clearly hurts flight time on narrow legs, while on wide legs the effect is close to zero and the interval includes zero. The difference between the two estimates is the AC coefficient of 0.259.
+To estimate the rotor length effect at each leg width, we changed the baseline for leg width. In the original model, the baseline is the narrow leg, so the coefficient on rotor length (-0.336, \[-0.501, -0.172\]) is the effect of the long rotor on a narrow leg. Refitting with the wide leg as the baseline gives an effect of -0.078 (\[-0.242, 0.087\]) for a wide leg. Both estimates describe helicopters with leg length and the paper clip at their low levels. In that setting, the long rotor negatively impacts flight time on narrow legs, while on wide legs the effect is close to zero, and the interval includes zero. The difference between the two estimates is the AC coefficient of 0.259.
 
 ```{r}
 #| echo: false
@@ -214,7 +214,6 @@ simple_effect <- function(L) {
          conf.low = est - tcrit * se, conf.high = est + tcrit * se)
 }
 
-# coefficient order: intercept, a, b, c, d, a:b, a:c, a:d
 Lnarrow <- c(0, 1, 0, 0, 0, 0.5, 0, 0.5)
 Lwide <- c(0, 1, 0, 0, 0, 0.5, 1, 0.5)
 
@@ -224,9 +223,9 @@ bind_rows(narrow_leg = simple_effect(Lnarrow),
   kable(digits = 3)
 ```
 
-Since the model also contains a large rotor length by paper clip interaction (AD), the estimates above depend on the paper clip and leg length being at their low levels. Leg length and the paper clip are each at their high level in half of the flights at every rotor length and leg width, so we can also average the rotor length effect over them. Averaged this way, the long rotor changes flight time by −0.131 seconds for narrow legs (\[−0.248, −0.015\]) and by +0.127 seconds for wide legs (\[0.011, 0.244\]). The intervals for the two leg widths lie on opposite sides of zero.
+Since the model also contains a large rotor length by paper clip interaction (AD), the estimates above depend on the paper clip and leg length being at their low levels. Leg length and the paper clip are each at their high level in half of the flights at every rotor length and leg width, so we can also average the rotor length effect over them. Averaged this way, the long rotor changes flight time by -0.131 seconds for narrow legs (\[-0.248, -0.015\]) and by +0.127 seconds for wide legs (\[0.011, 0.244\]). The intervals for the two leg widths lie on opposite sides of zero.
 
-Yes, there is evidence that the effect of rotor length differs by leg width (AC coefficient = 0.259 seconds, 95% CI \[0.094, 0.423\], p = 0.003). Averaged over leg length and paper clip presence, the long rotor shortened flights on narrow legs and lengthened them on wide legs. However, it is important to note that this conclusion assumes that the aliased interaction between leg length and paper clip presence is negligible, which our design cannot verify.
+Therefore, yes, there is evidence that the effect of rotor length differs by leg width (AC coefficient = 0.259 seconds, 95% CI \[0.094, 0.423\], p = 0.003). Averaged over leg length and paper clip presence, the long rotor shortened flights on narrow legs and lengthened them on wide legs. However, it is important to note that this conclusion assumes that the aliased interaction between leg length and paper clip presence is negligible, which our design cannot verify.
 
 # Question 3: What would you recommend as the ideal combination to make the helicopter fly long?
 
@@ -239,7 +238,7 @@ boxplot(helicopter$time ~ reorder(helicopter$condition, -helicopter$time),
         ylab = "Flight time (seconds)", xlab = "Treatment")
 ```
 
-The two best treatments are (1), with every factor at its low level (2.210 seconds), and ac, with a long rotor and a wide leg (2.162 seconds). The next best treatment, ad, is about 0.24 seconds lower than ac, and ab and bd are far below everything else.
+The two best treatments are (1), with every factor at its low level (2.2100 seconds), and ac, with a long rotor and a wide leg (2.1625 seconds). The next best treatment, ad, is about 0.24 seconds lower than ac, and ab and bd are far below everything else.
 
 The best treatment among the eight we flew is not necessarily the best of all 16 combinations, so next we use the regression model to look at the combinations we did not fly.
 
@@ -251,7 +250,7 @@ Our half replicate lets us estimate the main effects and three pairs of aliased 
 regfrac = lm(time ~ a + b + c + d + a:b + a:c + a:d, data = helicopter)
 ```
 
-Next we build a data frame with all 16 combinations, label each one, and mark whether we flew it. The half replicate only contains the combinations with an even number of letters. For each combination we get the predicted mean flight time and a 95% confidence interval for that mean.
+Next, we built a data frame with all 16 combinations, labelled each one, and marked whether we flew it. For each combination, we get the predicted mean flight time and a 95% confidence interval for that mean.
 
 ```{r}
 #| echo: false
@@ -293,7 +292,7 @@ axis(2, at = 1:16, labels = plotdata$treatment, las = 1)
 legend("bottomright", pch = c(19, 1), legend = c("flown in the experiment", "not flown (model prediction)"))
 ```
 
-The top group is clearly separated from the other combinations. Two of the top four, c and acd, are combinations we did not fly, which raises the question of how far we can trust those predictions.
+The top group is differentiated from the other combinations. Two of the top four, c and acd, are combinations we did not fly, which raises the question of how far we can trust those predictions.
 
 Our model includes a:d but not b:c, and those two interactions are aliased. We can check the aliasing in both halves of the design by coding each factor as -1 and +1.
 
@@ -305,16 +304,14 @@ B = 2 * allcombos$b - 1
 C = 2 * allcombos$c - 1
 D = 2 * allcombos$d - 1
 
-# half we flew: the a:d and b:c columns are identical
 all((A * D == B * C)[allcombos$tested])
 
-# half we did not fly: the a:d and b:c columns have opposite signs
 all((A * D == -(B * C))[!allcombos$tested])
 ```
 
 In the half we flew, the a:d and b:c columns are identical, so the 0.499 we estimated for a:d is really a:d plus b:c, and we have assumed that b:c is zero. In the half we did not fly, the columns have opposite signs. If the large estimate were actually due to b:c, the predictions for the unflown combinations that use a:d would move in the wrong direction. The same applies to a:b (aliased with c:d) and a:c (aliased with b:d).
 
-Which predictions depend on this assumption? The interaction terms in our model are all zero whenever a = 0, so the predictions for b, c, d, and bcd use only main effects. The prediction for c (a = b = d = 0) is just the intercept plus the main effect of c, which makes it the unflown prediction that depends the least on the aliasing assumption. The prediction for acd uses both a:c and a:d, so it leans on the assumption the most. Its predicted time of 2.211 seconds comes from the a:d estimate (0.499) cancelling out the negative effects of the long rotor and the paper clip, and we cannot check that with this design.
+The interaction terms in our model are all zero whenever a = 0, so the predictions for b, c, d, and bcd use only main effects. The prediction for c (a = b = d = 0) is just the intercept plus the main effect of c, which makes it the unflown prediction that depends the least on the aliasing assumption. The prediction for acd uses both a:c and a:d, so it leans on the assumption the most. Its predicted time of 2.211 seconds comes from the a:d estimate (0.499) cancelling out the negative effects of the long rotor and the paper clip, and we cannot check that with this design.
 
 We are therefore comfortable relying on c, (1), and ac, but we would not recommend acd without a confirmation run.
 
@@ -334,7 +331,7 @@ diffci = function(L) {
 }
 ```
 
-Here is treatment (1) minus every other treatment we flew.
+Here is treatment (1) minus every other treatment that we tested.
 
 ```{r}
 #|echo: false
