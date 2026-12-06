@@ -230,7 +230,8 @@ Therefore, yes, there is evidence that the effect of rotor length differs by leg
 # Question 3: What would you recommend as the ideal combination to make the helicopter fly long?
 
 ```{r}
-#|echo: false
+#| echo: false
+#| message: false
 
 sort(tapply(helicopter$time, helicopter$condition, mean), decreasing = TRUE)
 
@@ -278,7 +279,9 @@ For the treatments we flew, the predicted means equal the raw treatment averages
 Four combinations are at the top: c, acd, (1), and ac, with predicted mean flight times between 2.16 and 2.24 seconds. Their confidence intervals overlap almost completely, so our data cannot separate them. Everything else is at least 0.24 seconds lower than ac.
 
 ```{r}
-#|echo: false
+#| echo: false
+#| fig-width: 6
+#| fig-height: 5
 
 plotdata = results[order(results$fit), ]
 
@@ -318,7 +321,7 @@ We are therefore comfortable relying on c, (1), and ac, but we would not recomme
 We compare treatments using linear combinations of the coefficients, as in Question 2. The coefficients are ordered as intercept, a, b, c, d, a:b, a:c, a:d.
 
 ```{r}
-#|echo: false
+#| echo: false
 
 rowfor = function(ra, rb, rc, rd) c(1, ra, rb, rc, rd, ra * rb, ra * rc, ra * rd)
 tcrit = qt(0.975, df.residual(regfrac))
@@ -334,7 +337,7 @@ diffci = function(L) {
 Here is treatment (1) minus every other treatment that we tested.
 
 ```{r}
-#|echo: false
+#| echo: false
 
 others = allcombos[allcombos$tested & allcombos$treatment != "(1)", ]
 
