@@ -365,3 +365,11 @@ The estimated effect is 0.03 seconds, the interval includes zero, and the p-valu
 Thus, the ideal combination is a short rotor, a short leg, and no paper clip (a = 0, b = 0, d = 0), with either leg width. The predicted mean flight time is about 2.2 seconds: 2.21 seconds for a narrow leg, treatment (1), with 95% CI (2.09, 2.33), and 2.24 seconds for a wide leg, treatment c, with 95% CI (2.12, 2.36). Treatment (1) is one we flew, and it was significantly better than six of the other seven treatments. The only competitor was ac (2.16 seconds, 95% CI (2.05, 2.28)), which was not better than (1). A paper clip on the leg and a long leg both lower flight time (Question 1), so we recommend avoiding both.
 
 This recommendation assumes that the aliased interactions are negligible. The predictions for c and acd come from combinations we did not fly, so we would run a few confirmation flights of (1), c, and ac before settling on a final design. Our recommended settings are also at the low end of each factor we varied, so this experiment cannot tell us whether an even shorter rotor or shorter legs would fly longer still.
+
+# Caveats
+
+Misread the leg width as the width of the paper and made the helicopters accordingly.
+
+Figure 1 in the project instructions labels the full 5 cm width of the paper as "Leg Width: 5 cm" and labels the width of the middle leg (Leg B) separately at the bottom of the diagram. We read the first label as the leg width setting and cut the paper itself to 3.2 cm for the low level (c = 0) and 5.0 cm for the high level (c = 1). The instructions intend every helicopter to be cut from 5 cm paper (Step 1), with the leg width set by the cuts at Legs A and C, each (5 - leg width)/2 cm long (Step 3). The c = 1 helicopters match the instructions, since a 5.0 cm leg needs no cuts. The four c = 0 helicopters (treatments (1), ab, ad, and bd) were built too narrow: they were 3.2 cm wide from rotor to leg, so they had narrower rotor blades and a narrower body as well as a narrower leg, and they used 36% less paper than the intended design.
+
+Because the width of the leg, the rotor blades, and the body, and the weight of the helicopter, always changed together, our data cannot separate them. Everywhere in this document and in Questions 1 and 2, factor c should be read as overall helicopter width.
