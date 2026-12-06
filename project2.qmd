@@ -103,7 +103,7 @@ kable(data.frame(treatment = names(sd_by_trt), sd = as.numeric(sd_by_trt)),
       digits = 3)
 ```
 
-Flight times varied across the eight treatment combinations, with the (1) condition producing the longest flights and the ab and bd conditions with the shortest flights. The within-treatment standard deviations ranged from about 0.057 seconds (ad) to 0.172 seconds ((1)). The largest standard deviation is roughly 3 times the smallest, but with only 4 flights per treatment, this is not strong evidence against constant variance, which is consistent with the minor departure we noted in Question 1; thus, we proceeded with the linear regression from Question 1.
+Flight times varied across the eight treatment combinations, with (1) producing the longest flights and ab and bd the shortest. The within-treatment standard deviations ranged from about 0.057 seconds (ad) to 0.172 seconds ((1)). The largest standard deviation is roughly 3 times the smallest, but with only 4 flights per treatment, this is not strong evidence against constant variance, which is consistent with the minor departure we noted in Question 1; thus, we proceeded with the linear regression from Question 1.
 
 ```{r}
 #| echo: false
@@ -125,7 +125,7 @@ boxplot(fit_half$residuals ~ helicopter$condition,
 abline(0, 0)
 ```
 
-All residuals were centered near zero and similarly spread with no obvious outliers, so we proceeded with inference from the model. The coefficient on the AC interaction was 0.259 with a significant p-value of 0.003 and a 95% confidence interval of 0.094 to 0.423 seconds. Because the interval excludes zero, we have evidence that the effect of rotor length differs by leg width. Specifically, the effect of the long rotor is estimated to be about 0.26 seconds larger for helicopters with wide legs than for helicopters with narrow legs.
+Within each treatment, residuals were centered near zero and similarly spread with no obvious outliers, so we proceeded with inference from the model. The coefficient on the AC interaction was 0.259 with a significant p-value of 0.003 and a 95% confidence interval of 0.094 to 0.423 seconds. Because the interval excludes zero, we have evidence that the effect of rotor length differs by leg width. Specifically, the effect of the long rotor is estimated to be about 0.26 seconds larger for helicopters with wide legs than for helicopters with narrow legs.
 
 ```{r}
 #| echo: false
@@ -200,7 +200,7 @@ bind_rows(
   kable(digits = 3)
 ```
 
-To estimate the rotor length effect at each leg width, we changed the baseline for leg width. In the original model, the baseline is the narrow leg, so the coefficient on rotor length (-0.336, \[-0.501, -0.172\]) is the effect of the long rotor on a narrow leg. Refitting with the wide leg as the baseline gives an effect of -0.078 (\[-0.242, 0.087\]) for a wide leg. Both estimates describe helicopters with leg length and the paper clip at their low levels. In that setting, the long rotor negatively impacts flight time on narrow legs, while on wide legs the effect is close to zero, and the interval includes zero. The difference between the two estimates is the AC coefficient of 0.259.
+To estimate the rotor length effect at each leg width, we changed the baseline for leg width. In the original model, the baseline is the narrow leg, so the coefficient on rotor length (-0.336, \[-0.501, -0.172\]) is the effect of the long rotor on a narrow leg. Refitting with the wide leg as the baseline gives an effect of -0.077 (\[-0.242, 0.087\]) for a wide leg. Both estimates describe helicopters with leg length and the paper clip at their low levels. In that setting, the long rotor negatively impacts flight time on narrow legs, while on wide legs the effect is close to zero, and the interval includes zero. The difference between the two estimates is the AC coefficient of 0.259.
 
 ```{r}
 #| echo: false
@@ -223,38 +223,20 @@ bind_rows(narrow_leg = simple_effect(Lnarrow),
   kable(digits = 3)
 ```
 
-Since the model also contains a large rotor length by paper clip interaction (AD), the estimates above depend on the paper clip and leg length being at their low levels. Leg length and the paper clip are each at their high level in half of the flights at every rotor length and leg width, so we can also average the rotor length effect over them. Averaged this way, the long rotor changes flight time by -0.131 seconds for narrow legs (\[-0.248, -0.015\]) and by +0.127 seconds for wide legs (\[0.011, 0.244\]). The intervals for the two leg widths lie on opposite sides of zero.
+Since the model also contains a large rotor length by paper clip interaction (AD), the estimates above depend on the paper clip and leg length being at their low levels. Leg length and the paper clip are each at their high level in half of the flights at every rotor length and leg width, so we can also average the rotor length effect over them. Averaged this way, the long rotor changes flight time by -0.131 seconds for narrow legs (\[-0.248, -0.015\]) and by +0.128 seconds for wide legs (\[0.011, 0.244\]). The intervals for the two leg widths lie on opposite sides of zero.
 
 Therefore, yes, there is evidence that the effect of rotor length differs by leg width (AC coefficient = 0.259 seconds, 95% CI \[0.094, 0.423\], p = 0.003). Averaged over leg length and paper clip presence, the long rotor shortened flights on narrow legs and lengthened them on wide legs. However, it is important to note that this conclusion assumes that the aliased interaction between leg length and paper clip presence is negligible, which our design cannot verify.
 
 # Question 3: What would you recommend as the ideal combination to make the helicopter fly long?
 
-```{r}
-#| echo: false
-#| message: false
-
-sort(tapply(helicopter$time, helicopter$condition, mean), decreasing = TRUE)
-
-boxplot(helicopter$time ~ reorder(helicopter$condition, -helicopter$time),
-        ylab = "Flight time (seconds)", xlab = "Treatment")
-```
-
-The two best treatments are (1), with every factor at its low level (2.2100 seconds), and ac, with a long rotor and a wide leg (2.1625 seconds). The next best treatment, ad, is about 0.24 seconds lower than ac, and ab and bd are far below everything else.
-
-The best treatment among the eight we flew is not necessarily the best of all 16 combinations, so next we use the regression model to look at the combinations we did not fly.
-
-Our half replicate lets us estimate the main effects and three pairs of aliased two-way interactions. We include the a:b, a:c, and a:d interactions, and assume that their aliased partners (c:d, b:d, and b:c) are negligible.
+Using the Question 1 model, we predicted mean flight time with a 95% CI for all 16 combinations, including the 8 we did not fly.
 
 ```{r}
 #| echo: false
+#| fig-width: 6
+#| fig-height: 5
 
 regfrac = lm(time ~ a + b + c + d + a:b + a:c + a:d, data = helicopter)
-```
-
-Next, we built a data frame with all 16 combinations, labelled each one, and marked whether we flew it. For each combination, we get the predicted mean flight time and a 95% confidence interval for that mean.
-
-```{r}
-#| echo: false
 
 allcombos = expand.grid(a = 0:1, b = 0:1, c = 0:1, d = 0:1)
 
@@ -271,18 +253,6 @@ results = cbind(allcombos, pred)
 
 results = results[order(-results$fit), ]
 
-print(results[, c("treatment", "tested", "fit", "lwr", "upr")], digits = 3, row.names = FALSE)
-```
-
-For the treatments we flew, the predicted means equal the raw treatment averages above. The model has 8 coefficients and we flew 8 treatments, so each treatment gets its own mean.
-
-Four combinations are at the top: c, acd, (1), and ac, with predicted mean flight times between 2.16 and 2.24 seconds. Their confidence intervals overlap almost completely, so our data cannot separate them. Everything else is at least 0.24 seconds lower than ac.
-
-```{r}
-#| echo: false
-#| fig-width: 6
-#| fig-height: 5
-
 plotdata = results[order(results$fit), ]
 
 plot(plotdata$fit, 1:16, xlim = range(plotdata[, c("lwr", "upr")]), yaxt = "n", ylab = "",
@@ -295,7 +265,7 @@ axis(2, at = 1:16, labels = plotdata$treatment, las = 1)
 legend("bottomright", pch = c(19, 1), legend = c("flown in the experiment", "not flown (model prediction)"))
 ```
 
-The top group is differentiated from the other combinations. Two of the top four, c and acd, are combinations we did not fly, which raises the question of how far we can trust those predictions.
+Two of the top four, c and acd, are combinations we did not fly, which raises the question of how far we can trust those predictions.
 
 Our model includes a:d but not b:c, and those two interactions are aliased. We can check the aliasing in both halves of the design by coding each factor as -1 and +1.
 
@@ -318,7 +288,7 @@ The interaction terms in our model are all zero whenever a = 0, so the predictio
 
 We are therefore comfortable relying on c, (1), and ac, but we would not recommend acd without a confirmation run.
 
-We compare treatments using linear combinations of the coefficients, as in Question 2. The coefficients are ordered as intercept, a, b, c, d, a:b, a:c, a:d.
+We compare treatments using linear combinations of the coefficients.
 
 ```{r}
 #| echo: false
@@ -350,7 +320,7 @@ rownames(compare) = others$treatment
 round(compare, 3)
 ```
 
-Treatment (1) is better than six of the other seven treatments we flew, by 0.29 to 0.82 seconds, and each of those intervals excludes zero. The exception is ac, which we cannot distinguish from (1): the difference is only 0.048 seconds and the 95% CI (-0.117, 0.212) includes zero. The long rotor with a wide leg is therefore just as good as the all-low treatment, but not better. This fits Question 2, where the long rotor hurt flight time with a narrow leg and was about neutral with a wide leg (when the leg is short and has no paper clip).
+Treatment (1) is better than six of the other seven treatments we flew, by 0.29 to 0.82 seconds, and each of those intervals excludes zero. The exception is ac, which we cannot distinguish from (1): the difference is only 0.048 seconds and the 95% CI (-0.117, 0.212) includes zero. Thus, the long rotor with a wide leg cannot be distinguished from (1). This fits Question 2, where the long rotor hurt flight time with a narrow leg and was about neutral with a wide leg (when leg length is short and there is no paper clip).
 
 To investigate whether leg width matters when all other factors are at a low level, the coefficient on c answers this directly, since a = b = d = 0 makes every interaction term zero.
 
@@ -360,7 +330,7 @@ To investigate whether leg width matters when all other factors are at a low lev
 confint(regfrac)["c", ]
 ```
 
-The estimated effect is 0.03 seconds, the interval includes zero, and the p-value from Question 1 is 0.599. The model's top spot for c (2.240 seconds) over (1) (2.210 seconds) is well within noise, so when the rotor is short it does not matter much whether the leg is narrow or wide.
+The estimated effect is 0.03 seconds, the interval includes zero, and the p-value from Question 1 is 0.599. The model's top spot for c (2.240 seconds) over (1) (2.210 seconds) is well within noise, so the rotor is short, leg length is short, and there is no clip, it does not matter much whether the leg is narrow or wide.
 
 Thus, the ideal combination is a short rotor, a short leg, and no paper clip (a = 0, b = 0, d = 0), with either leg width. The predicted mean flight time is about 2.2 seconds: 2.21 seconds for a narrow leg, treatment (1), with 95% CI (2.09, 2.33), and 2.24 seconds for a wide leg, treatment c, with 95% CI (2.12, 2.36). Treatment (1) is one we flew, and it was significantly better than six of the other seven treatments. The only competitor was ac (2.16 seconds, 95% CI (2.05, 2.28)), which was not better than (1). A paper clip on the leg and a long leg both lower flight time (Question 1), so we recommend avoiding both.
 
@@ -368,6 +338,6 @@ This recommendation assumes that the aliased interactions are negligible. The pr
 
 # Caveats
 
-Misread the leg width as the width of the paper and made the helicopters accordingly.
+We misread the leg width as the width of the paper and made the helicopters accordingly. Figure 1 in the project instructions labels the full 5 cm width of the paper as "Leg Width: 5 cm" and labels the width of the middle leg (Leg B) separately at the bottom of the diagram. We read the first label as the leg width setting and cut the paper itself to 3.2 cm for the low level (c = 0) and 5.0 cm for the high level (c = 1).
 
-Figure 1 in the project instructions labels the full 5 cm width of the paper as "Leg Width: 5 cm" and labels the width of the middle leg (Leg B) separately at the bottom of the diagram. We read the first label as the leg width setting and cut the paper itself to 3.2 cm for the low level (c = 0) and 5.0 cm for the high level (c = 1).
+Additionally, we made one helicopter per treatment and flew it four times. These 4 flights are repeated measures on one helicopter, not independent replicates, so the SEs don't capture helicopter-to-helicopter variation.
